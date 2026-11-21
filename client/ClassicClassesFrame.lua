@@ -7,9 +7,6 @@
 --    Reborn entries.
 -- 2. Mystic Enchants. The realm has no Mystic Enchants (only Warcraft Reborn realms do), so the side tab of the
 --    character frame, the inspect frame and the Collections window are left out.
---
--- The Death Knight is not part of that list: mod-dk plays his stock WotLK spells and Character Advancement tree, not
--- the Reborn entries (which have no Death Knight).
 
 -- The table of class names (ClassConversions) is local to Util\CharacterAdvancementUtil.lua, so the functions that read it
 -- are wrapped instead.
@@ -67,7 +64,7 @@ local function RemoveCharacterEnchantTab(frame)
     end
 end
 
--- CoA adds the tab again for the classes that are not its own (the Death Knight among them) whenever it shows the
+-- CoA adds the tab again for the classes that are not its own whenever it shows the
 -- side tabs, so the removal runs again after each of those.
 local function LeaveOutCharacterTab()
     local frame = AscensionCharacterFrame
@@ -107,8 +104,8 @@ local function LeaveOutInspectTab()
 end
 
 -- The Collections window (Character Advancement, Vanity, ...) has its own Mystic Enchant tab. CoA has no Mystic
--- Enchants; only Warcraft Reborn realms do. The tab is added for non-custom classes, so a Death Knight would still
--- get it; take it out of the tab system altogether.
+-- Enchants; only Warcraft Reborn realms do. The tab is added for non-custom classes, so the classic classes would
+-- still get it; take it out of the tab system altogether.
 local function RemoveCollectionsMysticTab(frame)
     local tabs = frame and frame.Tabs
     local id = tabs and tabs.MysticEnchants
