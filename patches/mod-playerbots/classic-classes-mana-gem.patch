@@ -1,0 +1,42 @@
+diff --git a/src/Ai/Class/Mage/MageTriggers.cpp b/src/Ai/Class/Mage/MageTriggers.cpp
+index 9255d6f..850ef94 100644
+--- a/src/Ai/Class/Mage/MageTriggers.cpp
++++ b/src/Ai/Class/Mage/MageTriggers.cpp
+@@ -13,9 +13,14 @@
+ #include "ServerFacade.h"
+ #include "Spell.h"
+ #include "SpellAuraEffects.h"
++#include "SpellMgr.h"
+ #include "TargetValue.h"
+ #include "Value.h"
+ 
++#include <ctime>
++#include <mutex>
++#include <unordered_map>
++
+ bool NoManaGemTrigger::IsActive()
+ {
+     static const std::vector<uint32> gemIds = {
+@@ -32,6 +37,22 @@ bool NoManaGemTrigger::IsActive()
+         if (bot->GetItemCount(gemId, false) > 0)  // false = only in bags
+             return false;
+     }
++
++    // Warcraft Reborn's Conjure Mana Gem (classic classes) names its gem in a script effect: that gem counts too.
++    if (SpellInfo const* info = sSpellMgr->GetSpellInfo(AI_VALUE2(uint32, "spell id", "conjure mana gem")))
++        for (SpellEffectInfo const& effect : info->Effects)
++            if (effect.ItemType && bot->GetItemCount(effect.ItemType, false) > 0)
++                return false;
++
++    // A conjuring that brings no gem (full bags, a spell without its script) is tried again after a while only.
++    static std::mutex lock;
++    static std::unordered_map<ObjectGuid, time_t> tried;
++    time_t const now = time(nullptr);
++    std::lock_guard<std::mutex> guard(lock);
++    time_t& last = tried[bot->GetGUID()];
++    if (now - last < 300)
++        return false;
++    last = now;
+     return true;
+ }
+ 

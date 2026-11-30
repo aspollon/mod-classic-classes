@@ -20,6 +20,12 @@
       "file": "patches/mod-playerbots/classic-classes-play-reborn.patch",
       "notNeededWhen": "src/Ai/Class/Coa/CoaReborn.cpp|bool PlaysRebornClasses()",
       "why": "mod-playerbots plays the classic classes with their Reborn spells, trainers and Character Advancement builds only on a realm with CoA.ClassModel = \"wcr\". Next to the classes of Conquest of Azeroth its bots of the classic classes kept the first rank of their spells, trained stock spells the core does not give them and cast the few they had over and over. With this change they train the Reborn ranks, take the build of their tree and play its role wherever the core plays these classes as Warcraft Reborn."
+    },
+    {
+      "name": "Mage bots keep their Reborn mana gem",
+      "target": "mod-playerbots",
+      "file": "patches/mod-playerbots/classic-classes-mana-gem.patch",
+      "why": "The Reborn Conjure Mana Gem names its gem in a script effect, and the bots looked only for the six stock gems: mage bots of the classic classes conjured a gem again and again. With this change the gem of the bot's own Conjure Mana Gem counts too, and a conjuring that brings no gem (full bags) is tried again only after five minutes."
     }
   ],
   "settings": [
