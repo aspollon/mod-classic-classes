@@ -47,3 +47,15 @@ ClassicClasses.Classes = "1 2 3 4 5 7 8 9 11"
 #
 
 ClassicClasses.BaseHealthBonus = -1
+
+#
+#    ClassicClasses.ResilientConstitution
+#        Description: The classic classes learn Resilient Constitution (spell 552011), the class passive of the classes
+#                     of Conquest of Azeroth that lowers the damage taken from players and their pets (how much:
+#                     CoA.ResilientConstitution.* in coa.conf). Given at login and at each level; turned off, the
+#                     classic classes lose it again at their next login.
+#        Default:     1 - Enabled
+#                     0 - Disabled
+#
+
+ClassicClasses.ResilientConstitution = 1

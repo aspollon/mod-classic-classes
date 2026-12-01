@@ -16,6 +16,7 @@
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "SharedDefines.h"
+#include "SpellMgr.h"
 #include "StringConvert.h"
 #include "Tokenize.h"
 #include "World.h"
@@ -84,6 +85,34 @@ public:
     {
         if (healthBonus && player->getClass() <= CLASS_DRUID && (Bit(player->getClass()) & ALL_CLASSIC))
             value += float(player->GetCreateHealth()) * float(healthBonus) / 100.0f;
+    }
+};
+
+/// Resilient Constitution (spell 552011) is the class passive of the classes of Conquest of Azeroth that lowers the
+/// damage taken from players and their pets (CoA.ResilientConstitution.* in coa.conf). The classic classes learn it
+/// too while ClassicClasses.ResilientConstitution is on, and lose it again when it is turned off.
+class ClassicClassesResilience : public PlayerScript
+{
+public:
+    ClassicClassesResilience() : PlayerScript("ClassicClassesResilience",
+        { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEVEL_CHANGED }) { }
+
+    void OnPlayerLogin(Player* player) override { Grant(player); }
+    void OnPlayerLevelChanged(Player* player, uint8 /*oldLevel*/) override { Grant(player); }
+
+private:
+    static constexpr uint32 RESILIENT_CONSTITUTION = 552011;
+
+    static void Grant(Player* player)
+    {
+        if (player->getClass() > CLASS_DRUID || !(Bit(player->getClass()) & ALL_CLASSIC) ||
+            !sSpellMgr->GetSpellInfo(RESILIENT_CONSTITUTION))
+            return;
+        bool const wanted = sConfigMgr->GetOption<bool>("ClassicClasses.ResilientConstitution", true);
+        if (wanted && !player->HasSpell(RESILIENT_CONSTITUTION))
+            player->learnSpell(RESILIENT_CONSTITUTION);
+        else if (!wanted && player->HasSpell(RESILIENT_CONSTITUTION))
+            player->removeSpell(RESILIENT_CONSTITUTION, SPEC_MASK_ALL, false);
     }
 };
 
@@ -167,4 +196,5 @@ void AddSC_classic_classes()
 {
     new ClassicClassesWorld();
     new ClassicClassesHealth();
+    new ClassicClassesResilience();
 }
