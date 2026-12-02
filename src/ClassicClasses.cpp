@@ -11,6 +11,7 @@
 
 #include "Chat.h"
 #include "Config.h"
+#include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "Log.h"
 #include "Player.h"
@@ -22,8 +23,12 @@
 #include "World.h"
 
 #include <algorithm>
+#include <array>
+#include <map>
+#include <mutex>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -102,11 +107,69 @@ public:
 
 private:
     static constexpr uint32 RESILIENT_CONSTITUTION = 552011;
+    static constexpr uint32 REBORN_SKILL_OFFSET = 11000;
+    static constexpr uint32 REBORN_SPELL_OFFSET = 1100000;
+
+    /// Warcraft Reborn puts a class's spells on its own class skill lines (Arms 11026, Fury 11256, ...), and the
+    /// trainer and the spellbook show a Reborn spell only on a line the character knows. The core hands the lines
+    /// out through SkillRaceClassInfo, which misses some races (a Kul Tiran warrior had no Fury), so every Reborn
+    /// line holding a copy (spell + 1100000) of one of the class's stock spells is given here, whatever the race.
+    static std::vector<uint32> const& RebornSkills(uint8 classId)
+    {
+        static std::array<std::vector<uint32>, MAX_CLASSES> lines;
+        static std::once_flag once;
+        std::call_once(once, []
+        {
+            // per Reborn line, how many of its copies come from each class's stock lines: a line goes to the class
+            // most of its spells come from (one Hunter spell sits on the Warrior's Protection)
+            std::map<uint32, std::array<uint32, MAX_CLASSES>> counts;
+            for (SkillLineAbilityEntry const* ability : sSkillLineAbilityStore)
+            {
+                SkillLineEntry const* line = sSkillLineStore.LookupEntry(ability->SkillLine);
+                if (ability->SkillLine < REBORN_SKILL_OFFSET || ability->Spell <= REBORN_SPELL_OFFSET || !line ||
+                    line->categoryId != SKILL_CATEGORY_CLASS)
+                    continue;
+                SkillLineAbilityMapBounds const stock =
+                    sSpellMgr->GetSkillLineAbilityMapBounds(ability->Spell - REBORN_SPELL_OFFSET);
+                for (auto itr = stock.first; itr != stock.second; ++itr)
+                {
+                    SkillLineEntry const* stockLine = sSkillLineStore.LookupEntry(itr->second->SkillLine);
+                    if (!stockLine || stockLine->categoryId != SKILL_CATEGORY_CLASS)
+                        continue;
+                    for (SkillRaceClassInfoEntry const* info : sSkillRaceClassInfoStore)
+                        if (info->SkillID == itr->second->SkillLine && info->ClassMask &&
+                            (info->ClassMask & PLAYABLE) != PLAYABLE)
+                            for (uint8 cls = CLASS_WARRIOR; cls <= CLASS_DRUID; ++cls)
+                                if (info->ClassMask & Bit(cls))
+                                    ++counts[ability->SkillLine][cls];
+                }
+            }
+            for (auto const& [skillId, perClass] : counts)
+            {
+                uint32 const most = *std::max_element(perClass.begin(), perClass.end());
+                for (uint8 cls = CLASS_WARRIOR; cls <= CLASS_DRUID; ++cls)
+                    if (most && perClass[cls] == most)
+                        lines[cls].push_back(skillId);
+            }
+        });
+        return lines[classId];
+    }
+
+    static void LearnRebornSkills(Player* player)
+    {
+        if (!sConfigMgr->GetOption<bool>("ClassicClasses.Enable", true))
+            return;
+        for (uint32 skillId : RebornSkills(player->getClass()))
+            if (!player->HasSkill(skillId))
+                player->SetSkill(skillId, 0, 1, 1);
+    }
 
     static void Grant(Player* player)
     {
-        if (player->getClass() > CLASS_DRUID || !(Bit(player->getClass()) & ALL_CLASSIC) ||
-            !sSpellMgr->GetSpellInfo(RESILIENT_CONSTITUTION))
+        if (player->getClass() > CLASS_DRUID || !(Bit(player->getClass()) & ALL_CLASSIC))
+            return;
+        LearnRebornSkills(player);
+        if (!sSpellMgr->GetSpellInfo(RESILIENT_CONSTITUTION))
             return;
         bool const wanted = sConfigMgr->GetOption<bool>("ClassicClasses.ResilientConstitution", true);
         if (wanted && !player->HasSpell(RESILIENT_CONSTITUTION))
