@@ -236,6 +236,13 @@
           }
         },
         {
+          "file": "DBFilesClient\\SkillRaceClassInfo.dbc",
+          "dropRows": {
+            "field": 0,
+            "values": [537]
+          }
+        },
+        {
           "file": "DBFilesClient\\CharBaseInfo.dbc",
           "dropRows": {
             "field": 1,

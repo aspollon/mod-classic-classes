@@ -87,6 +87,8 @@ players the same patch.
      `Ascension_CharacterFrame\CharacterFrame.xml`,
    - `DBFilesClient\Talent.dbc` of your client without the talents below id 100000 of the classic talent tabs
      (the list is in `afk-realm.json`),
+   - `DBFilesClient\SkillRaceClassInfo.dbc` of your client without row 537 (a second Fury row of CoA for hunters and
+     rogues only, which hid the Fury tab and spells of the warrior),
    - `DBFilesClient\CharBaseInfo.dbc` of your client with a row for every race and classic class pair it lacks
      (two bytes a row: race, class; races 1-8, 10, 11; classes 1-5, 7-9, 11). The character creation takes at most
      30 classes for a race and crashes with more, so the rows of the Death Knight and the Hero (neither can be
