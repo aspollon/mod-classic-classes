@@ -30,6 +30,12 @@
   ],
   "settings": [
     {
+      "file": "coa.conf",
+      "key": "CoA.ClassModel",
+      "value": "coa",
+      "why": "The module offers the classic classes next to the classes of Conquest of Azeroth on a realm with \"coa\". Other values (mod-subclass used to write \"coa wcr\") left the trainers of the classic classes without most of their ranks."
+    },
+    {
       "file": "playerbots.conf",
       "key": "AiPlayerbot.CoaClassesOnly",
       "value": "0",
