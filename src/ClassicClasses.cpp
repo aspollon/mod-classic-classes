@@ -179,6 +179,35 @@ private:
     }
 };
 
+/// Whether a spell fits a character, the core asks SkillRaceClassInfo for the spell's skill line; a line whose rows all
+/// leave out the race hides all of its spells at the trainer and in the Book of Ascension. A Kul Tiran warrior (race 16)
+/// saw no Reborn Fury (11256) spell, whose second row is for Hunters and Rogues; the Reborn class lines (11000 and up)
+/// and their spells are opened to every race here.
+static void OpenRebornLinesToAllRaces()
+{
+    uint32 rows = 0, abilities = 0;
+    for (SkillRaceClassInfoEntry const* info : sSkillRaceClassInfoStore)
+    {
+        SkillLineEntry const* line = sSkillLineStore.LookupEntry(info->SkillID);
+        if (info->SkillID >= 11000 && info->RaceMask && line && line->categoryId == SKILL_CATEGORY_CLASS)
+        {
+            const_cast<SkillRaceClassInfoEntry*>(info)->RaceMask = 0;
+            ++rows;
+        }
+    }
+    for (SkillLineAbilityEntry const* ability : sSkillLineAbilityStore)
+    {
+        SkillLineEntry const* line = sSkillLineStore.LookupEntry(ability->SkillLine);
+        if (ability->SkillLine >= 11000 && ability->RaceMask && line && line->categoryId == SKILL_CATEGORY_CLASS)
+        {
+            const_cast<SkillLineAbilityEntry*>(ability)->RaceMask = 0;
+            ++abilities;
+        }
+    }
+    LOG_INFO("module", "mod-classic-classes: Warcraft Reborn class lines open to every race ({} skill rows, {} spells)",
+        rows, abilities);
+}
+
 class ClassicClassesWorld : public WorldScript
 {
 public:
@@ -228,6 +257,8 @@ public:
     /// come into the world, since the first of them would stop the world server.
     void OnStartup() override
     {
+        if (sConfigMgr->GetOption<bool>("ClassicClasses.Enable", true))
+            OpenRebornLinesToAllRaces();
         if (sConfigMgr->GetOption<std::string>("CoA.ClassModel", "coa") == "hero")
             return;
         std::string const prefix = sConfigMgr->GetOption<std::string>("AiPlayerbot.RandomBotAccountPrefix", "rndbot");
